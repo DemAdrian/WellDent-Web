@@ -19,6 +19,10 @@
   window.currentTheme = current;
 
   document.addEventListener('DOMContentLoaded', function () {
+    // Keep the footer's copyright year current, like WellDent's date('Y').
+    var years = document.querySelectorAll('[data-year]');
+    for (var i = 0; i < years.length; i++) years[i].textContent = String(new Date().getFullYear());
+
     var button = document.getElementById('theme-toggle');
     if (!button) return;
 

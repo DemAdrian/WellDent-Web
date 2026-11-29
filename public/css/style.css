@@ -286,8 +286,12 @@ select option { background-color: var(--panel); color: var(--ink); }
 }
 .clinic-footer-brand { display: flex; align-items: center; gap: 12px; }
 .clinic-footer-brand .clinic-logo { width: 40px; height: 40px; }
-.clinic-footer strong { display: block; color: var(--ink); }
-.clinic-footer p { margin: 0; }
+.clinic-footer-brand strong, .clinic-footer-brand span { display: block; }
+.clinic-footer strong { color: var(--ink); }
+.clinic-footer-credits { display: grid; gap: 2px; text-align: end; }
+@media (max-width: 860px) {
+  .clinic-footer-credits { text-align: start; }
+}
 
 /* ---------- small screens ---------- */
 @media (max-width: 720px) {
