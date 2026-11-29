@@ -187,5 +187,10 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
+// Match the Turnstile box to the page theme (js/theme.js). This runs before Turnstile's
+// api.js (see the script order in book.html), so the box renders in the right theme.
+const turnstileBox = document.querySelector('.cf-turnstile');
+if (turnstileBox && window.currentTheme) turnstileBox.dataset.theme = window.currentTheme();
+
 initDates();
 loadServices();

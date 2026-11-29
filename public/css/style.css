@@ -28,9 +28,11 @@
   color-scheme: light;
 }
 
-/* Same dark palette as the WellDent app, following the visitor's device setting. */
+/* Same dark palette as the WellDent app. It follows the device setting unless the visitor
+   picks a mode with the header toggle (js/theme.js sets data-theme on <html>).
+   The two blocks hold the same values: keep them in sync. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #101e19;
     --panel: #1a2b24;
     --panel-soft: #213830;
@@ -54,6 +56,30 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
     color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #101e19;
+  --panel: #1a2b24;
+  --panel-soft: #213830;
+  --side: #0d1c17;
+  --ink: #e8f1eb;
+  --muted: #abc0b4;
+  --line: #375146;
+  --teal: #296b5c;
+  --teal-d: #205a4e;
+  --link: #8bd3bd;
+  --mint: #1d3b30;
+  --mint-ink: #8bd3bd;
+  --amber-bg: #382e1d;
+  --amber-ink: #edcd92;
+  --coral-bg: #3a221e;
+  --red: #f27a6e;
+  --brand-gold: #d5b681;
+  --hero-end: #142b22;
+  --focus: rgba(139, 211, 189, .35);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238bd3bd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -128,8 +154,28 @@ a { color: var(--link); }
 .btn-primary:hover { background: var(--teal-d); border-color: var(--teal-d); }
 .btn-lg { padding: 14px 26px; font-size: 16px; }
 .btn:disabled { opacity: .6; cursor: wait; }
-.site-header .btn { border-color: rgba(255, 255, 255, .25); background: transparent; color: #fff; box-shadow: none; padding: 8px 16px; }
-.site-header .btn:hover { background: rgba(255, 255, 255, .08); }
+/* Light/dark toggle in the header: shows a moon in light mode, a sun in dark mode. */
+.theme-toggle {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .25);
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.theme-toggle:hover { background: rgba(255, 255, 255, .08); }
+.theme-toggle svg { width: 20px; height: 20px; }
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+}
 
 .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--focus);
