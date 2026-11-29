@@ -1,0 +1,179 @@
+# Online booking: plan and decisions
+
+Context for the online appointment website (this repo, `WellDent-Web`) and its link to the local
+WellDent system. Keep a copy in the local `WellDent` repo too, so both projects share it.
+
+## Goal
+
+Replace the clinic's booking through Facebook and Messenger. Patients request appointments on a
+hosted website, and the request flows into the local WellDent system. Walk-in patients are still
+handled only in the local system.
+
+## Architecture
+
+```text
+Patient browser ──POST /api/book──▶ Netlify function ──rpc submit_booking──▶ Supabase
+   (Netlify site)  ◀─read services──────────────────────────────────────────  │
+                                                                              │
+                         WellDent (local XAMPP, PHP) ◀──pull / write status───┘
+                           staff confirm or reject
+```
+
+- **Website (this repo):** static landing, about and booking pages (HTML, CSS, JS) on Netlify's free
+  subdomain (`*.netlify.app`). A custom domain comes later, before the link is shared publicly on
+  Facebook. One Netlify function, `netlify/functions/book.mjs`, receives the booking form.
+- **Database:** Supabase. The SQL lives in `supabase/migrations/` in this repo. It is the contract
+  between the two repos, so change it here first.
+- **Local repo (`WellDent`):** a PHP sync that pulls new requests from the Supabase REST API, an
+  "Online requests" screen where staff confirm or reject them, and status write-back plus a confirmation
+  email through the existing SMTP setup (PHPMailer, `includes/reminders.php`).
+- **Why pull instead of push:** the local machine sits behind the clinic's internet connection, so
+  nothing on the internet can reach it, and that's intended.
+
+## Repo layout
+
+| Path | What |
+| --- | --- |
+| `supabase/migrations/001_online_booking.sql` | Tables, RLS, privileges, `submit_booking()` |
+| `supabase/tests/001_online_booking_test.sql` | Run in the SQL Editor after changing the SQL. Every row should say PASS |
+| `netlify/functions/book.mjs` | `POST /api/book`: Turnstile check, then `submit_booking()` |
+| `public/` | The published site (Netlify serves only this folder) |
+| `public/index.html` | Landing page. Clinic address, phone and Facebook link still to add |
+| `public/book.html`, `public/js/book.js` | Booking form. The Turnstile **site key** is in `book.html` (`data-sitekey`) |
+| `public/js/config.js` | Supabase URL and publishable key (public, safe to commit) |
+| `netlify.toml` | Publish folder, functions folder, security headers (CSP) |
+
+An about page is still to come.
+
+**Reference number:** patients see the first 8 characters of the request `id`, in uppercase
+(e.g. `3F2A9C1B`). The local "Online requests" screen should show and search it the same way.
+
+**Turnstile test keys** (always pass, for development): site key `1x00000000000000000000AA`,
+secret key `1x0000000000000000000000000000000AA`. Swap in the real keys once the site has its
+Netlify address.
+
+## Security rules
+
+- **The browser never writes to the database.** The booking form posts to `/api/book`. The function
+  verifies the Cloudflare Turnstile token on the server, then calls `submit_booking()` with the secret
+  key. (Supabase only checks CAPTCHAs on its sign-in endpoints, so a CAPTCHA in front of a direct
+  `anon` insert would be skipped by any bot calling the REST API.)
+- **The public `anon` key** (used in the website's JS) can only read active rows of `online_services`.
+  It has no access at all to `online_appointments`, by both RLS and revoked privileges.
+- **The secret (`service_role`) key** is used in two places only, both on servers:
+  - Netlify environment variables, for the function.
+  - `config/config.local.php` in the local repo (git-ignored), for the sync.
+  It never appears in browser JavaScript or in git.
+- **Validation lives in the database.** `submit_booking()` checks every field and the clinic rules,
+  and table constraints back it up. Browser checks are only for convenience.
+- **Rate limits** in `submit_booking()`: at most 3 requests per phone number per 24 hours, and 5 per
+  IP per hour. Only a salted hash of the IP is stored.
+- **Minimum data online:** name, phone, email, preferred time, service and notes. Dental
+  charts, treatments and billing stay local only.
+- The Supabase free tier pauses after about a week of inactivity. The local system's regular polling
+  should keep it active.
+
+### Environment variables (Netlify)
+
+| Name | Value |
+| --- | --- |
+| `SUPABASE_URL` | `https://<project>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | Secret / `service_role` key |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret |
+| `IP_HASH_SALT` | Any long random string |
+
+The Turnstile **site** key and the Supabase URL and **publishable/anon** key are public and go in the
+page's JS.
+
+## Clinic rules
+
+| Rule | Value |
+| --- | --- |
+| Days open | Monday–Saturday (closed Sunday) |
+| Hours | 9:00 AM – 5:00 PM (`clinic.opens` / `clinic.closes` in the local `config/config.php`) |
+| Online start times | 9:00 AM – 4:00 PM, on the hour or half hour, so a default 60-minute visit ends by 5:00 |
+| Booking window | At least 2 hours from now, at most 60 days ahead |
+| Timezone | Asia/Manila. The form sends times with the `+08:00` offset |
+| Dentists / chairs | 1 / 1, so patients don't choose a dentist |
+| Services | From `online_services`, which the local system fills from its `procedures` table |
+| Duration | Not fixed per service. Staff set the length when confirming (local default 60 min) |
+| Fees | **Not shown online**, because prices vary |
+| Clinic | "Dental Wellness", Naic Family Dental Clinic, Cavite. Phone, address and Facebook link still to come |
+
+These rules are enforced in `submit_booking()`. If they change, update the function and this table
+together. Holidays and closure days are not handled yet (see version 2).
+
+## Database contract
+
+### `online_services`
+
+| Column | Notes |
+| --- | --- |
+| `name` (PK) | Shown in the form, stored on the request |
+| `sort_order` | Order in the dropdown |
+| `active` | Only active services are readable by `anon` and accepted by `submit_booking()` |
+
+The form is unusable until this table has at least one active row. The local system keeps it in step
+with `procedures`; until that sync exists, add rows by hand in the Supabase dashboard.
+
+### `online_appointments`
+
+| Column | Set by | Notes |
+| --- | --- | --- |
+| `id` (uuid) | DB | Also the patient's reference number |
+| `full_name`, `phone`, `email`, `preferred_start`, `service`, `notes` | `submit_booking()` | Phone stored as `09XXXXXXXXX`. Email required (confirmations and local reminders use it), stored lowercase |
+| `status` | DB / local | `pending` → `confirmed` / `rejected` / `cancelled` |
+| `status_reason` | Local | Optional, included in the email (e.g. why it was rejected) |
+| `confirmed_start` | Local | Required when confirmed. May differ from `preferred_start` |
+| `local_appointment_id` | Local | `appointments.id` in the local database |
+| `synced_at` | Local | Null until imported. This is the only "already imported" marker |
+| `ip_hash` | Function | Rate limiting only |
+| `created_at`, `updated_at` | DB | |
+
+Importing is tracked by `synced_at`, not by a status, so the status only describes the booking.
+
+## Booking flow (version 1: request and confirm)
+
+1. The patient fills in the form and passes Turnstile. The function calls `submit_booking()`, which
+   validates everything and stores the row as `pending`. The patient sees the reference (`id`).
+2. The local system polls every 1–5 minutes (and has a "Sync now" button):
+   - `GET /rest/v1/online_appointments?synced_at=is.null&order=created_at.asc`
+   - Saves each row locally keyed by its `id` (a unique `online_id` column), so a repeat pull can't
+     import anything twice even if marking failed.
+   - `PATCH /rest/v1/online_appointments?id=in.(…)` with `{"synced_at": "<now>"}`.
+3. Staff match the request to an existing patient (by phone or email) or create a new one, then confirm
+   or reject it. A confirmed request becomes a normal row in the local `appointments` table, which
+   checks for clashes using `appointment_clash()` and `with_booking_lock()` in `includes/appointments.php`.
+4. The local system writes back with
+   `PATCH /rest/v1/online_appointments?id=eq.<id>` and
+   `{"status", "status_reason", "confirmed_start", "local_appointment_id"}`, then emails the patient.
+   If a confirmed appointment is later cancelled locally, it sets `cancelled` the same way.
+
+Headers for every call from PHP: `apikey: <secret key>` (plus `Authorization: Bearer <key>` if it is a
+legacy JWT `service_role` key) and `Content-Type: application/json`.
+
+Services sync: upsert with `POST /rest/v1/online_services` and `Prefer: resolution=merge-duplicates`,
+and set `active = false` for procedures that should no longer be offered online.
+
+**Later (version 2):** the local system pushes booked times and closure days to Supabase, so the
+website only shows open slots and `submit_booking()` rejects taken ones.
+
+## Local system facts (WellDent)
+
+- PHP + MySQL on XAMPP, with PDO helpers `q`, `q_row`, `q_val` and `q_all` in `includes/db.php`.
+- `appointments` columns: `patient_id`, `dentist_id`, `chair`, `starts_at`, `duration_min`,
+  `procedure_name`, `status` (`pending`, `confirmed`, `arrived`, `in_treatment`, `completed`,
+  `cancelled`, `no_show`), `notes` and `created_by`.
+- The local appointment form doesn't block Sundays yet. A Mon–Sat config rule is still to be decided.
+- To do locally: a table for imported online requests with a unique `online_id` (uuid), and the
+  secret key and Supabase URL in `config/config.local.php`.
+
+## Next steps
+
+1. ~~Create the Supabase project and run the migration.~~ Done 2026-11-29, tests all pass.
+   Only a test service ("Consultation") exists so far.
+2. ~~Booking page.~~ Built with Turnstile test keys.
+3. Deploy to Netlify, set the environment variables, then create the real Turnstile widget for the
+   Netlify address and swap in its keys.
+4. Add the real services, the clinic's contact details and an about page.
+5. Local repo: the sync, the "Online requests" screen and the write-back.
