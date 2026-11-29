@@ -5,13 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Request an appointment · Dental Wellness</title>
   <meta name="description" content="Request a dental appointment at Dental Wellness, Naic, Cavite.">
+  <meta name="theme-color" content="#183d38">
+  <link rel="icon" href="/img/clinic-logo.jpg">
   <link rel="stylesheet" href="/css/style.css">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script type="module" src="/js/book.js"></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="/">Dental Wellness</a>
+    <div class="site-header-inner">
+      <a class="brand" href="/">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="44" height="44" alt="">
+        <span><strong>Dental Wellness</strong><small>Naic Family Dental Clinic</small></span>
+      </a>
+    </div>
   </header>
 
   <main class="narrow">
@@ -19,7 +26,7 @@
       <h1>Request an appointment</h1>
       <p class="lead">Pick a preferred time. The clinic will confirm by email, or suggest another time if that one is taken.</p>
 
-      <form id="booking-form" novalidate>
+      <form id="booking-form" class="card form-card" novalidate>
         <div class="field">
           <label for="full_name">Full name</label>
           <input id="full_name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="100">
@@ -65,28 +72,38 @@
         <!-- Turnstile site key (public). For local testing without Cloudflare, the test key is 1x00000000000000000000AA. -->
         <div class="cf-turnstile" data-sitekey="0x4AAAAAAGYJpE0T6k8Nh5df"></div>
 
-        <p id="form-error" class="error" role="alert" hidden></p>
+        <p id="form-error" class="flash flash-error" role="alert" hidden></p>
 
-        <button id="submit" class="button" type="submit">Send request</button>
-        <p class="hint">This is a request, not a confirmed appointment yet.</p>
+        <div class="form-actions">
+          <button id="submit" class="btn btn-primary btn-lg" type="submit">Send request</button>
+          <p class="hint">This is a request, not a confirmed appointment yet.</p>
+        </div>
       </form>
     </section>
 
     <section id="success" hidden tabindex="-1">
-      <h1>Request sent</h1>
-      <p class="lead">Thank you! The clinic will check the schedule and email you at <strong id="success-email"></strong>.</p>
-      <dl class="summary">
-        <dt>Reference</dt><dd id="success-ref" class="ref"></dd>
-        <dt>Preferred time</dt><dd id="success-when"></dd>
-        <dt>Service</dt><dd id="success-service"></dd>
-      </dl>
-      <p class="muted">Keep the reference in case you need to contact the clinic about this request.</p>
-      <a class="button secondary" href="/">Back to home</a>
+      <span class="success-badge">Request sent</span>
+      <h1>Thank you!</h1>
+      <p class="lead">The clinic will check the schedule and email you at <strong id="success-email"></strong>.</p>
+      <div class="card">
+        <dl class="summary">
+          <dt>Reference</dt><dd id="success-ref" class="ref"></dd>
+          <dt>Preferred time</dt><dd id="success-when"></dd>
+          <dt>Service</dt><dd id="success-service"></dd>
+        </dl>
+        <p class="muted">Keep the reference in case you need to contact the clinic about this request.</p>
+      </div>
+      <p class="back"><a class="btn" href="/">Back to home</a></p>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <p>Dental Wellness · Naic Family Dental Clinic · Naic, Cavite</p>
+  <footer class="clinic-footer">
+    <div class="clinic-footer-inner">
+      <div class="clinic-footer-brand">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="40" height="40" alt="">
+        <div><strong>Dental Wellness</strong><span>Naic Family Dental Clinic · Naic, Cavite</span></div>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

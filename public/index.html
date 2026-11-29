@@ -5,29 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dental Wellness · Naic, Cavite</title>
   <meta name="description" content="Dental Wellness, Naic Family Dental Clinic in Naic, Cavite. Request an appointment online.">
+  <meta name="theme-color" content="#183d38">
+  <link rel="icon" href="/img/clinic-logo.jpg">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="/">Dental Wellness</a>
-    <nav><a href="/book.html" class="nav-cta">Book</a></nav>
+    <div class="site-header-inner">
+      <a class="brand" href="/">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="44" height="44" alt="">
+        <span><strong>Dental Wellness</strong><small>Naic Family Dental Clinic</small></span>
+      </a>
+      <a class="btn" href="/book.html">Book</a>
+    </div>
   </header>
 
-  <main>
-    <section class="hero">
-      <p class="eyebrow">Naic Family Dental Clinic · Naic, Cavite</p>
-      <h1>Gentle dental care for the whole family</h1>
-      <p class="lead">Request an appointment online and we'll email you once it's confirmed. No need to message us first.</p>
-      <a class="button" href="/book.html">Request an appointment</a>
-    </section>
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <p class="eyebrow">Naic, Cavite</p>
+        <h1>Gentle dental care for the whole family</h1>
+        <p class="lead">Request an appointment online and we'll email you once it's confirmed. No need to message us first.</p>
+        <a class="btn btn-primary btn-lg" href="/book.html">Request an appointment</a>
+      </div>
+      <img class="clinic-logo" src="/img/clinic-logo.jpg" width="200" height="200" alt="Dental Wellness logo">
+    </div>
+  </section>
 
+  <main>
     <section class="cards">
       <div class="card">
+        <span class="accent"></span>
         <h2>Clinic hours</h2>
         <p>Monday to Saturday<br>9:00 AM – 5:00 PM</p>
         <p class="muted">Closed on Sundays</p>
       </div>
       <div class="card">
+        <span class="accent"></span>
         <h2>How booking works</h2>
         <ol class="steps">
           <li>Choose a service and your preferred time.</li>
@@ -36,15 +50,21 @@
         </ol>
       </div>
       <div class="card">
+        <span class="accent"></span>
         <h2>Fees</h2>
         <p>Fees depend on your treatment, so we discuss them at your visit.</p>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <!-- TODO: clinic address, phone number and Facebook link -->
-    <p>Dental Wellness · Naic Family Dental Clinic · Naic, Cavite</p>
+  <footer class="clinic-footer">
+    <div class="clinic-footer-inner">
+      <div class="clinic-footer-brand">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="40" height="40" alt="">
+        <div><strong>Dental Wellness</strong><span>Naic Family Dental Clinic · Naic, Cavite</span></div>
+      </div>
+      <!-- TODO: clinic address, phone number and Facebook link -->
+    </div>
   </footer>
 </body>
 </html>
