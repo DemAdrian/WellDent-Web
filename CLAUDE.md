@@ -20,7 +20,7 @@ Patient browser ──POST /api/book──▶ Netlify function ──rpc submit_
 ```
 
 - **Website (this repo):** static landing, about and booking pages (HTML, CSS, JS) on Netlify's free
-  subdomain (`*.netlify.app`). A custom domain comes later, before the link is shared publicly on
+  subdomain: **<https://welldent-web.netlify.app>** (deploys automatically on push to `main`). A custom domain comes later, before the link is shared publicly on
   Facebook. One Netlify function, `netlify/functions/book.mjs`, receives the booking form.
 - **Database:** Supabase. The SQL lives in `supabase/migrations/` in this repo. It is the contract
   between the two repos, so change it here first.
@@ -48,9 +48,18 @@ An about page is still to come.
 **Reference number:** patients see the first 8 characters of the request `id`, in uppercase
 (e.g. `3F2A9C1B`). The local "Online requests" screen should show and search it the same way.
 
-**Turnstile test keys** (always pass, for development): site key `1x00000000000000000000AA`,
-secret key `1x0000000000000000000000000000000AA`. Swap in the real keys once the site has its
-Netlify address.
+**Turnstile:** the real widget is set up for `welldent-web.netlify.app` and `localhost`. Its site key
+is in `book.html`; its secret key is only in Netlify's `TURNSTILE_SECRET_KEY`. The site key and secret
+key must come from the same widget, or every booking fails verification. If the custom domain is
+added later, add it to the widget's hostnames too.
+
+For testing without Cloudflare, use the test site key `1x00000000000000000000AA` together with the
+test secret from Cloudflare's Turnstile docs ("Testing"). The test secret is deliberately not written
+in this repo, because Netlify's secret scan fails the deploy when an environment variable's value
+appears in the code.
+
+**Netlify secret scan:** `SUPABASE_URL` is excluded in `netlify.toml` because it is public. Don't
+exclude anything else; if the scan flags another value, take it out of the code instead.
 
 ## Security rules
 
@@ -172,8 +181,8 @@ website only shows open slots and `submit_booking()` rejects taken ones.
 
 1. ~~Create the Supabase project and run the migration.~~ Done 2026-11-29, tests all pass.
    Only a test service ("Consultation") exists so far.
-2. ~~Booking page.~~ Built with Turnstile test keys.
-3. Deploy to Netlify, set the environment variables, then create the real Turnstile widget for the
-   Netlify address and swap in its keys.
+2. ~~Booking page.~~ Done.
+3. Deploy to Netlify with the environment variables and real Turnstile keys. Site, variables and
+   widget are set up (2026-11-29); confirm a real booking reaches `online_appointments`.
 4. Add the real services, the clinic's contact details and an about page.
 5. Local repo: the sync, the "Online requests" screen and the write-back.
