@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check appointment status · Dental Wellness</title>
+  <meta name="description" content="Check the status of your appointment request at Dental Wellness, Naic, Cavite.">
+  <meta name="theme-color" content="#183d38">
+  <link rel="icon" href="/img/clinic-logo.jpg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/theme.js"></script>
+  <!-- status.js must run before api.js, so it can give the Turnstile box the current theme first. -->
+  <script type="module" src="/js/status.js"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="44" height="44" alt="">
+        <span><strong>Dental Wellness</strong><small>Naic Family Dental Clinic</small></span>
+      </a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="narrow">
+    <section id="lookup">
+      <h1>Check appointment status</h1>
+      <p class="lead">Enter the reference from your booking and the mobile number or email you used.</p>
+
+      <form id="status-form" class="card form-card" novalidate>
+        <div class="field">
+          <label for="ref">Reference number</label>
+          <input id="ref" name="ref" class="ref-input" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 3F2A9C1B">
+          <p class="hint">8 letters and numbers, shown after you sent your request.</p>
+        </div>
+
+        <div class="field">
+          <label for="contact">Mobile number or email</label>
+          <input id="contact" name="contact" required maxlength="254" autocomplete="email" placeholder="0917 123 4567 or name@email.com">
+        </div>
+
+        <!-- Same Turnstile widget (site key) as book.html. -->
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGYJpE0T6k8Nh5df"></div>
+
+        <p id="form-error" class="flash flash-error" role="alert" hidden></p>
+
+        <div class="form-actions">
+          <button id="submit" class="btn btn-primary btn-lg" type="submit">Check status</button>
+          <a class="hint" href="/book.html">No reference yet? Request an appointment</a>
+        </div>
+      </form>
+    </section>
+
+    <section id="result" hidden tabindex="-1">
+      <span id="result-badge" class="status-badge"></span>
+      <h1 id="result-title"></h1>
+      <p id="result-text" class="lead"></p>
+
+      <div class="card">
+        <dl class="summary">
+          <dt>Reference</dt><dd id="r-ref" class="ref"></dd>
+          <dt>Name</dt><dd id="r-name"></dd>
+          <dt>Service</dt><dd id="r-service"></dd>
+          <dt id="r-when-label">Requested time</dt><dd id="r-when"></dd>
+          <dt id="r-requested-label" hidden>You asked for</dt><dd id="r-requested" hidden></dd>
+          <dt>Sent on</dt><dd id="r-created"></dd>
+        </dl>
+        <p id="r-reason" class="flash flash-info" hidden></p>
+      </div>
+
+      <!-- Shown for confirmed requests -->
+      <div id="intake-open" class="card next-step" hidden>
+        <span class="accent"></span>
+        <h2>Patient information</h2>
+        <p>Please fill in the clinic’s Patient Information Record before your visit. It takes about 10 minutes and saves time at the clinic.</p>
+        <ul class="checklist checklist-preview">
+          <li>Patient information</li>
+          <li>Dental history <span class="optional">(optional)</span></li>
+          <li>Medical history questions</li>
+          <li>Consent</li>
+        </ul>
+        <a id="intake-link" class="btn btn-primary btn-lg" href="/patient-info.html">Fill in patient information</a>
+        <p class="hint">This button works for the rest of your appointment day. If it stops working, check your status again.</p>
+      </div>
+      <div id="intake-done" class="card next-step" hidden>
+        <span class="accent"></span>
+        <h2>Patient information</h2>
+        <ul class="checklist"><li class="done">Received by the clinic. Thank you!</li></ul>
+      </div>
+
+      <p class="back"><button id="again" class="btn" type="button">Check another request</button> <a class="btn" href="/">Back to home</a></p>
+    </section>
+  </main>
+
+  <footer class="clinic-footer">
+    <div class="clinic-footer-inner">
+      <div class="clinic-footer-brand">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="40" height="40" alt="">
+        <div><strong>Dental Wellness</strong><span>Naic Family Dental Clinic · Naic, Cavite</span></div>
+      </div>
+      <div class="clinic-footer-credits">
+        <span><strong>WellDent+</strong> by Health++ · Baldonado · Magat · Moya · Perey</span>
+        <span>College of Engineering and Information Technology, Cavite State University – Indang · © <span data-year>2026</span></span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

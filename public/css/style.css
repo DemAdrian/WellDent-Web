@@ -272,7 +272,7 @@ select option { background-color: var(--panel); color: var(--ink); }
 main.wide { max-width: 1240px; }
 .site-header-wide { max-width: 1240px; }
 .narrow-block { max-width: 600px; margin: 0 auto; outline: none; }
-#welcome, #problem, #complete, #intake { outline: none; }
+#welcome, #problem, #complete, #intake, #result { outline: none; }
 .status-badge {
   display: inline-block;
   font-size: 12px;
@@ -282,6 +282,13 @@ main.wide { max-width: 1240px; }
   margin-bottom: 12px;
 }
 .status-badge-warn { background: var(--amber-bg); color: var(--amber-ink); }
+.status-badge-ok { background: var(--mint); color: var(--mint-ink); }
+.status-badge-bad { background: var(--coral-bg); color: var(--red); }
+.ref-input { font-family: ui-monospace, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.ref-input::placeholder { text-transform: none; letter-spacing: normal; font-family: var(--font); }
+#r-reason { margin: 0; }
+.checklist-preview { margin: 4px 0 18px; }
+.hero-actions, .back { display: flex; flex-wrap: wrap; gap: 12px; }
 .next-step { margin-top: 16px; }
 .next-step .btn { margin-top: 8px; }
 .btn-block { width: 100%; }

@@ -124,7 +124,9 @@ function showSuccess(id, payload) {
   const when = new Date(payload.preferred_start);
   document.getElementById('success-email').textContent = payload.email.trim().toLowerCase();
   // The reference is the first 8 characters of the request id (shown the same way in WellDent).
-  document.getElementById('success-ref').textContent = id.slice(0, 8).toUpperCase();
+  const ref = id.slice(0, 8).toUpperCase();
+  document.getElementById('success-ref').textContent = ref;
+  document.getElementById('status-link').href = `/status.html?ref=${ref}`;
   document.getElementById('success-when').textContent =
     new Intl.DateTimeFormat('en-PH', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(when)
     + ' at ' + new Intl.DateTimeFormat('en-PH', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(when);

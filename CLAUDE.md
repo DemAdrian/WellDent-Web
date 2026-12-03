@@ -43,6 +43,10 @@ Patient browser ──POST /api/book──▶ Netlify function ──rpc submit_
 | `public/welcome.html`, `public/js/welcome.js` | "Appointment confirmed" page, opened from the approval email |
 | `public/patient-info.html`, `public/js/patient-info.js` | Patient Information Record form (same fields as WellDent's add patient form) |
 | `public/js/intake-api.js` | Shared by the two pages above |
+| `supabase/migrations/003_status_check.sql` | `check_status()`, `online_status_checks`, status-page form links |
+| `supabase/tests/003_status_check_test.sql` | Same as the other tests: every row should say PASS |
+| `netlify/functions/status.mjs` | `POST /api/status`: Turnstile check, then `check_status()` |
+| `public/status.html`, `public/js/status.js` | "Check appointment status" page (linked from the landing page and the booking confirmation) |
 | `public/` | The published site (Netlify serves only this folder) |
 | `public/index.html` | Landing page. Clinic address, phone and Facebook link still to add |
 | `public/book.html`, `public/js/book.js` | Booking form. The Turnstile **site key** is in `book.html` (`data-sitekey`) |
@@ -91,6 +95,12 @@ exclude anything else; if the scan flags another value, take it out of the code 
   The link works while the request is `confirmed`, until midnight after the appointment day (Manila),
   and for one submission. The token is in the URL `#fragment`, so it never reaches server logs or
   Referer headers. The welcome and patient-info pages are `noindex` and not linked from the site.
+- **Status page:** looking up a request needs its reference **and** the phone or email it was booked
+  with, after Turnstile. `check_status()` counts every lookup per IP hash (10 per 15 minutes), and a
+  miss returns `{"found": false}` instead of raising, so misses are counted too and nothing says which
+  part was wrong. For a confirmed request whose patient information is still to come, it returns a new
+  form link (`status_token_hash`, replaced on each lookup). It doesn't cancel the emailed link: the form
+  accepts either.
 - The Supabase free tier pauses after about a week of inactivity. The local system's regular polling
   should keep it active.
 
@@ -154,6 +164,9 @@ with `procedures`; until that sync exists, add rows by hand in the Supabase dash
 Importing is tracked by `synced_at`, not by a status, so the status only describes the booking.
 Added by 002: `intake_token_hash`, `intake_expires_at` (set by `issue_intake_link()`) and
 `intake_submitted_at` (set by `submit_patient_info()`; it stays after the info row is deleted).
+Added by 003: `status_token_hash` (the status page's form link). `check_status()` also sets
+`intake_expires_at`, so the form works from the status page even before WellDent emails a link.
+`online_status_checks` (`ip_hash`, `created_at`) only holds the last day of lookups, for the rate limit.
 
 ### `online_patient_info`
 
@@ -219,5 +232,6 @@ website only shows open slots and `submit_booking()` rejects taken ones.
    widget are set up (2026-11-29); confirm a real booking reaches `online_appointments`.
 4. Add the real services, the clinic's contact details and an about page.
 5. Local repo: the sync, the "Online requests" screen and the write-back.
-6. Run `002_patient_info.sql` and its tests. Local repo: issue the link on approval and add it to the
+6. ~~Run `002_patient_info.sql` and its tests.~~ Done 2026-12-03, checked end to end on the live site.
+   Run `003_status_check.sql` and its tests. Local repo: issue the link on approval and add it to the
    email, then import and delete `online_patient_info`.
