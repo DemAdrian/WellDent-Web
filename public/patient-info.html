@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient information · Dental Wellness</title>
+  <!-- Only reachable through the link emailed after approval: keep it out of search engines. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#183d38">
+  <link rel="icon" href="/img/clinic-logo.jpg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/theme.js"></script>
+  <script type="module" src="/js/patient-info.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner site-header-wide">
+      <a class="brand" href="/">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="44" height="44" alt="">
+        <span><strong>Dental Wellness</strong><small>Naic Family Dental Clinic</small></span>
+      </a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wide">
+    <section id="checking" class="narrow-block" aria-live="polite">
+      <p class="lead">Checking your link…</p>
+    </section>
+
+    <section id="problem" class="narrow-block" hidden tabindex="-1">
+      <span class="status-badge status-badge-warn">Link problem</span>
+      <h1 id="problem-title">This link isn’t valid</h1>
+      <p id="problem-text" class="lead"></p>
+      <p class="back"><a class="btn" href="/">Back to home</a></p>
+    </section>
+
+    <section id="complete" class="narrow-block" hidden tabindex="-1">
+      <span class="success-badge">All set</span>
+      <h1>Thank you!</h1>
+      <p class="lead">The clinic has received your patient information. See you at your appointment.</p>
+      <div class="card">
+        <dl class="summary">
+          <dt>Reference</dt><dd class="ref" data-ref></dd>
+          <dt>Date and time</dt><dd data-when></dd>
+          <dt>Service</dt><dd data-service></dd>
+        </dl>
+        <p class="muted">If anything changes before your visit, tell the clinic when you arrive.</p>
+      </div>
+      <p class="back"><a class="btn" href="/">Back to home</a></p>
+    </section>
+
+    <section id="intake" hidden tabindex="-1">
+      <h1>Patient information</h1>
+      <p class="lead">Patient Information Record. Please answer before your visit. Fields marked * are required.</p>
+
+      <form id="intake-form" class="intake-layout" novalidate>
+        <div class="intake-main">
+
+          <!-- Patient information -->
+          <section class="card form-card" aria-labelledby="h-patient">
+            <h2 id="h-patient" class="card-title">Patient information</h2>
+            <div class="grid-3">
+              <div class="field">
+                <label for="last_name">Last name *</label>
+                <input id="last_name" name="last_name" required maxlength="80" autocomplete="family-name" placeholder="Dela Cruz">
+              </div>
+              <div class="field">
+                <label for="first_name">First name *</label>
+                <input id="first_name" name="first_name" required maxlength="80" autocomplete="given-name" placeholder="Juan">
+              </div>
+              <div class="field">
+                <label for="middle_name">Middle name</label>
+                <input id="middle_name" name="middle_name" maxlength="80" autocomplete="additional-name" placeholder="Santos">
+              </div>
+
+              <div class="field">
+                <label for="birth_date">Birthdate *</label>
+                <input id="birth_date" name="birth_date" type="date" required min="1900-01-01" autocomplete="bday">
+              </div>
+              <div class="field">
+                <label for="age">Age</label>
+                <input id="age" type="text" readonly tabindex="-1" placeholder="From birthdate">
+              </div>
+              <div class="field">
+                <label for="sex">Sex *</label>
+                <select id="sex" name="sex" required>
+                  <option value="">Select sex</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="nickname">Nickname</label>
+                <input id="nickname" name="nickname" maxlength="60" placeholder="N/A">
+              </div>
+              <div class="field">
+                <label for="religion">Religion</label>
+                <input id="religion" name="religion" maxlength="60" placeholder="N/A">
+              </div>
+              <div class="field">
+                <label for="nationality">Nationality</label>
+                <input id="nationality" name="nationality" maxlength="60" placeholder="Filipino">
+              </div>
+
+              <div class="field">
+                <label for="phone">Mobile no. *</label>
+                <input id="phone" name="phone" type="tel" inputmode="tel" required maxlength="20" autocomplete="tel" placeholder="09XX XXX XXXX">
+              </div>
+              <div class="field">
+                <label for="email">Email address *</label>
+                <input id="email" name="email" type="email" required maxlength="150" autocomplete="email" placeholder="name@email.com">
+              </div>
+              <div class="field">
+                <label for="occupation">Occupation</label>
+                <input id="occupation" name="occupation" maxlength="100" placeholder="N/A">
+              </div>
+
+              <div class="field span-3">
+                <label for="address">Home address *</label>
+                <input id="address" name="address" required maxlength="255" autocomplete="street-address" placeholder="House no., street, barangay, city">
+              </div>
+            </div>
+
+            <fieldset class="minors">
+              <legend>For minors</legend>
+              <div class="grid-3">
+                <div class="field span-2">
+                  <label for="guardian_name">Parent/guardian’s name <span id="guardian-required" hidden>*</span></label>
+                  <input id="guardian_name" name="guardian_name" maxlength="150">
+                </div>
+                <div class="field">
+                  <label for="guardian_occupation">Occupation</label>
+                  <input id="guardian_occupation" name="guardian_occupation" maxlength="100">
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label for="referred_by">Whom may we thank for referring you?</label>
+              <input id="referred_by" name="referred_by" maxlength="150" placeholder="N/A">
+            </div>
+            <div class="field">
+              <label for="consultation_reason">What is your reason for dental consultation?</label>
+              <textarea id="consultation_reason" name="consultation_reason" rows="3" maxlength="255" placeholder="e.g. Toothache, cleaning, braces consultation"></textarea>
+            </div>
+          </section>
+
+          <!-- Dental history -->
+          <section class="card form-card" aria-labelledby="h-dental">
+            <h2 id="h-dental" class="card-title">Dental history <span class="optional">(optional)</span></h2>
+            <div class="grid-3">
+              <div class="field span-2">
+                <label for="previous_dentist">Previous dentist</label>
+                <input id="previous_dentist" name="previous_dentist" maxlength="150" placeholder="N/A">
+              </div>
+              <div class="field">
+                <label for="last_dental_visit">Last dental visit</label>
+                <input id="last_dental_visit" name="last_dental_visit" maxlength="60" placeholder="e.g. March 2025">
+              </div>
+            </div>
+            <div class="field">
+              <label for="dental_history">Other dental history</label>
+              <textarea id="dental_history" name="dental_history" rows="3" maxlength="2000" placeholder="Previous treatments, orthodontics, concerns"></textarea>
+            </div>
+          </section>
+
+          <!-- Medical history -->
+          <section class="card form-card" aria-labelledby="h-medical">
+            <h2 id="h-medical" class="card-title">Medical history</h2>
+            <div class="grid-3">
+              <div class="field span-2">
+                <label for="physician_name">Name of physician</label>
+                <input id="physician_name" name="physician_name" maxlength="150">
+              </div>
+              <div class="field">
+                <label for="physician_specialty">Specialty (if applicable)</label>
+                <input id="physician_specialty" name="physician_specialty" maxlength="100" placeholder="N/A">
+              </div>
+              <div class="field span-2">
+                <label for="physician_address">Office address</label>
+                <input id="physician_address" name="physician_address" maxlength="255" placeholder="N/A">
+              </div>
+              <div class="field">
+                <label for="physician_phone">Office no.</label>
+                <input id="physician_phone" name="physician_phone" maxlength="30" placeholder="N/A">
+              </div>
+            </div>
+
+            <!-- Questions 1 to 7 are added by patient-info.js -->
+            <ol id="questions" class="questions"></ol>
+
+            <div class="question">
+              <p id="q8-label" class="q-text"><span class="q-num">8.</span> Are you allergic to any of the following? *</p>
+              <div id="allergy-grid" class="check-grid" role="group" aria-labelledby="q8-label"></div>
+              <div class="field">
+                <label for="allergies">Others</label>
+                <input id="allergies" name="allergies" maxlength="1000">
+              </div>
+            </div>
+
+            <fieldset id="women" class="question women" hidden disabled>
+              <legend class="q-text"><span class="q-num">9.</span> For women only</legend>
+              <ol id="women-questions" class="questions questions-sub"></ol>
+            </fieldset>
+
+            <div class="question grid-3">
+              <div class="field">
+                <label for="blood_type">10. Blood type</label>
+                <select id="blood_type" name="blood_type">
+                  <option value="">Select blood type</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="blood_pressure">11. Blood pressure</label>
+                <input id="blood_pressure" name="blood_pressure" maxlength="20" placeholder="e.g. 120/80">
+              </div>
+            </div>
+
+            <div class="question">
+              <p id="q12-label" class="q-text"><span class="q-num">12.</span> Do you have or have you had any of the following? Check which apply. *</p>
+              <div id="condition-grid" class="check-grid" role="group" aria-labelledby="q12-label"></div>
+              <div class="field">
+                <label for="conditions">Other/s</label>
+                <input id="conditions" name="conditions" maxlength="1000">
+              </div>
+            </div>
+          </section>
+
+          <!-- Consent -->
+          <section class="card form-card" aria-labelledby="h-consent">
+            <h2 id="h-consent" class="card-title">Consent</h2>
+            <label class="consent">
+              <input id="consent" name="consent" type="checkbox" value="yes" required>
+              <span>I confirm that the information above is true and complete to the best of my knowledge. I consent to
+                Dental Wellness storing and using my personal and health information for my dental care, as required by
+                the Data Privacy Act of 2012. (If the patient is a minor, the parent or guardian gives this consent.) *</span>
+            </label>
+            <p class="hint">Date: <strong id="consent-date"></strong></p>
+          </section>
+        </div>
+
+        <aside class="intake-side">
+          <div class="card">
+            <h2>Your appointment</h2>
+            <dl class="summary summary-stacked">
+              <dt>Reference</dt><dd class="ref" data-ref></dd>
+              <dt>Date and time</dt><dd data-when></dd>
+              <dt>Service</dt><dd data-service></dd>
+            </dl>
+            <p id="form-error" class="flash flash-error" role="alert" hidden></p>
+            <button id="submit" class="btn btn-primary btn-lg btn-block" type="submit">Send to the clinic</button>
+            <p class="hint">You can send this once. Your answers go only to the clinic.</p>
+          </div>
+
+          <div class="card">
+            <h2>Record checklist</h2>
+            <ul class="checklist">
+              <li data-check="patient">Patient information</li>
+              <li data-check="dental" class="done">Dental history <span class="optional">(optional)</span></li>
+              <li data-check="medical">Medical history questions</li>
+              <li data-check="consent">Consent</li>
+            </ul>
+          </div>
+        </aside>
+      </form>
+    </section>
+  </main>
+
+  <footer class="clinic-footer">
+    <div class="clinic-footer-inner site-header-wide">
+      <div class="clinic-footer-brand">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="40" height="40" alt="">
+        <div><strong>Dental Wellness</strong><span>Naic Family Dental Clinic · Naic, Cavite</span></div>
+      </div>
+      <div class="clinic-footer-credits">
+        <span><strong>WellDent+</strong> by Health++ · Baldonado · Magat · Moya · Perey</span>
+        <span>College of Engineering and Information Technology, Cavite State University – Indang · © <span data-year>2026</span></span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

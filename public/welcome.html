@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Appointment confirmed · Dental Wellness</title>
+  <!-- Only reachable through the link emailed after approval: keep it out of search engines. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#183d38">
+  <link rel="icon" href="/img/clinic-logo.jpg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/theme.js"></script>
+  <script type="module" src="/js/welcome.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="44" height="44" alt="">
+        <span><strong>Dental Wellness</strong><small>Naic Family Dental Clinic</small></span>
+      </a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="narrow">
+    <section id="checking" aria-live="polite">
+      <p class="lead">Checking your link…</p>
+    </section>
+
+    <section id="problem" hidden tabindex="-1">
+      <span class="status-badge status-badge-warn">Link problem</span>
+      <h1 id="problem-title">This link isn’t valid</h1>
+      <p id="problem-text" class="lead"></p>
+      <p class="back"><a class="btn" href="/">Back to home</a></p>
+    </section>
+
+    <section id="welcome" hidden tabindex="-1">
+      <span class="success-badge">Appointment confirmed</span>
+      <h1>Welcome, <span data-first-name></span>!</h1>
+      <p class="lead">Good news: the clinic has approved your appointment request. We look forward to seeing you.</p>
+
+      <div class="card">
+        <dl class="summary">
+          <dt>Reference</dt><dd class="ref" data-ref></dd>
+          <dt>Date and time</dt><dd data-when></dd>
+          <dt>Service</dt><dd data-service></dd>
+        </dl>
+        <p class="muted">Please arrive about 10 minutes early. If you need to change the time, contact the clinic and mention your reference.</p>
+      </div>
+
+      <div class="card next-step">
+        <span class="accent"></span>
+        <h2>One more step: your patient information</h2>
+        <p>Before your visit, please fill in the clinic’s Patient Information Record: your details, dental history and medical history. It takes about 10 minutes and saves time at the clinic.</p>
+        <p class="muted">Only the clinic sees your answers. They are sent securely and moved to the clinic’s own records.</p>
+        <a id="fill-in" class="btn btn-primary btn-lg" href="/patient-info.html">Fill in patient information</a>
+      </div>
+    </section>
+
+    <section id="complete" hidden tabindex="-1">
+      <span class="success-badge">All set</span>
+      <h1>Thank you, <span data-first-name></span>!</h1>
+      <p class="lead">We’ve received your patient information. See you at your appointment.</p>
+      <div class="card">
+        <dl class="summary">
+          <dt>Reference</dt><dd class="ref" data-ref></dd>
+          <dt>Date and time</dt><dd data-when></dd>
+          <dt>Service</dt><dd data-service></dd>
+        </dl>
+        <p class="muted">If anything has changed since you sent it, tell the clinic at your visit.</p>
+      </div>
+      <p class="back"><a class="btn" href="/">Back to home</a></p>
+    </section>
+  </main>
+
+  <footer class="clinic-footer">
+    <div class="clinic-footer-inner">
+      <div class="clinic-footer-brand">
+        <img class="clinic-logo" src="/img/clinic-logo.jpg" width="40" height="40" alt="">
+        <div><strong>Dental Wellness</strong><span>Naic Family Dental Clinic · Naic, Cavite</span></div>
+      </div>
+      <div class="clinic-footer-credits">
+        <span><strong>WellDent+</strong> by Health++ · Baldonado · Magat · Moya · Perey</span>
+        <span>College of Engineering and Information Technology, Cavite State University – Indang · © <span data-year>2026</span></span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

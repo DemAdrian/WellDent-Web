@@ -37,6 +37,12 @@ Patient browser ──POST /api/book──▶ Netlify function ──rpc submit_
 | `supabase/migrations/001_online_booking.sql` | Tables, RLS, privileges, `submit_booking()` |
 | `supabase/tests/001_online_booking_test.sql` | Run in the SQL Editor after changing the SQL. Every row should say PASS |
 | `netlify/functions/book.mjs` | `POST /api/book`: Turnstile check, then `submit_booking()` |
+| `supabase/migrations/002_patient_info.sql` | Approval link (`issue_intake_link()`), `get_intake()`, `submit_patient_info()`, `online_patient_info` |
+| `supabase/tests/002_patient_info_test.sql` | Same as the 001 tests: every row should say PASS |
+| `netlify/functions/intake.mjs` | `POST /api/intake`: checks the approval link, then `get_intake()` / `submit_patient_info()` |
+| `public/welcome.html`, `public/js/welcome.js` | "Appointment confirmed" page, opened from the approval email |
+| `public/patient-info.html`, `public/js/patient-info.js` | Patient Information Record form (same fields as WellDent's add patient form) |
+| `public/js/intake-api.js` | Shared by the two pages above |
 | `public/` | The published site (Netlify serves only this folder) |
 | `public/index.html` | Landing page. Clinic address, phone and Facebook link still to add |
 | `public/book.html`, `public/js/book.js` | Booking form. The Turnstile **site key** is in `book.html` (`data-sitekey`) |
@@ -78,7 +84,13 @@ exclude anything else; if the scan flags another value, take it out of the code 
 - **Rate limits** in `submit_booking()`: at most 3 requests per phone number per 24 hours, and 5 per
   IP per hour. Only a salted hash of the IP is stored.
 - **Minimum data online:** name, phone, email, preferred time, service and notes. Dental
-  charts, treatments and billing stay local only.
+  charts, treatments and billing stay local only. The Patient Information Record (including medical
+  history) passes through `online_patient_info` only until the local system imports it, and the local
+  system then **deletes** the row.
+- **Approval links:** `issue_intake_link()` returns a random 64-hex token and stores only its sha256.
+  The link works while the request is `confirmed`, until midnight after the appointment day (Manila),
+  and for one submission. The token is in the URL `#fragment`, so it never reaches server logs or
+  Referer headers. The welcome and patient-info pages are `noindex` and not linked from the site.
 - The Supabase free tier pauses after about a week of inactivity. The local system's regular polling
   should keep it active.
 
@@ -140,6 +152,19 @@ with `procedures`; until that sync exists, add rows by hand in the Supabase dash
 | `created_at`, `updated_at` | DB | |
 
 Importing is tracked by `synced_at`, not by a status, so the status only describes the booking.
+Added by 002: `intake_token_hash`, `intake_expires_at` (set by `issue_intake_link()`) and
+`intake_submitted_at` (set by `submit_patient_info()`; it stays after the info row is deleted).
+
+### `online_patient_info`
+
+| Column | Notes |
+| --- | --- |
+| `request_id` (PK) | `online_appointments.id` (deleted with it) |
+| `submitted_at` | |
+| `data` (jsonb) | Cleaned answers. Keys are the local `patients` column names from `includes/patient_record.php` and `patients/form.php`: text fields, `birth_date` (`YYYY-MM-DD`), `sex` (`female`/`male`), `phone` (`09…`), yes/no questions as JSON booleans (question 9 only for women; follow-ups only when "Yes"), `allergy_list` and `medical_conditions` as arrays of option keys (`na` only on its own), `blood_type`, plus `online_consent: true` and `consent_date`. Empty fields are left out |
+
+If the paper form's fields or options change locally, change `submit_patient_info()` and
+`public/js/patient-info.js` to match.
 
 ## Booking flow (version 1: request and confirm)
 
@@ -157,6 +182,14 @@ Importing is tracked by `synced_at`, not by a status, so the status only describ
    `PATCH /rest/v1/online_appointments?id=eq.<id>` and
    `{"status", "status_reason", "confirmed_start", "local_appointment_id"}`, then emails the patient.
    If a confirmed appointment is later cancelled locally, it sets `cancelled` the same way.
+5. Right after confirming, the local system calls `POST /rest/v1/rpc/issue_intake_link` with
+   `{"p_request_id": "<id>"}`, which returns the token as a JSON string, and puts
+   `https://welldent-web.netlify.app/welcome.html#t=<token>` in the confirmation email. Calling it
+   again gives a new link and the old one stops working.
+6. The patient opens the welcome page, then fills in the Patient Information Record.
+7. The local system pulls `GET /rest/v1/online_patient_info?select=*&order=submitted_at.asc`, saves
+   each `data` to the patient linked to that request (staff review it, it doesn't overwrite blindly),
+   then `DELETE /rest/v1/online_patient_info?request_id=in.(…)`.
 
 Headers for every call from PHP: `apikey: <secret key>` (plus `Authorization: Bearer <key>` if it is a
 legacy JWT `service_role` key) and `Content-Type: application/json`.
@@ -186,3 +219,5 @@ website only shows open slots and `submit_booking()` rejects taken ones.
    widget are set up (2026-11-29); confirm a real booking reaches `online_appointments`.
 4. Add the real services, the clinic's contact details and an about page.
 5. Local repo: the sync, the "Online requests" screen and the write-back.
+6. Run `002_patient_info.sql` and its tests. Local repo: issue the link on approval and add it to the
+   email, then import and delete `online_patient_info`.
