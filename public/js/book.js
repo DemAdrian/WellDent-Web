@@ -1,12 +1,11 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
+import { createBookingCalendar } from './booking-calendar.js';
 
-// Clinic rules, mirrored from submit_booking() for convenience only.
-// The database is what actually enforces them.
+// Booking page: choose a free time on the calendar (js/booking-calendar.js), then fill in the
+// details. The clinic rules and the taken-time check live in submit_booking(); the calendar
+// mirrors them for convenience only.
+
 const TZ = 'Asia/Manila';
-const FIRST_SLOT = 9 * 60;   // 9:00 AM, in minutes
-const LAST_SLOT = 16 * 60;   // 4:00 PM
-const STEP = 30;
-const MIN_LEAD = 121;        // minutes from now (the database requires 2 hours)
 const MAX_DAYS_AHEAD = 60;
 
 const GENERIC_ERROR = 'Something went wrong. Please try again, or message the clinic on Facebook.';
@@ -15,79 +14,56 @@ const NETWORK_ERROR = "We couldn't reach the server. Check your internet connect
 const form = document.getElementById('booking-form');
 const serviceSelect = document.getElementById('service');
 const dateInput = document.getElementById('date');
-const timeSelect = document.getElementById('time');
-const dateHint = document.getElementById('date-hint');
+const timeInput = document.getElementById('time');
 const errorBox = document.getElementById('form-error');
+const calNote = document.getElementById('cal-note');
 const submitButton = document.getElementById('submit');
-const DEFAULT_HINT = dateHint.textContent;
 
 // ---------------------------------------------------------------------------
-// Dates (all in Manila time, whatever the visitor's device is set to)
+// Calendar and taken times
 // ---------------------------------------------------------------------------
 
-function manilaNow() {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).formatToParts(new Date()).map((p) => [p.type, p.value]),
-  );
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
-}
-
+const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const addDays = (iso, n) => {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const isSunday = (iso) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
-const pad = (n) => String(n).padStart(2, '0');
-const hhmm = (min) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
-const timeLabel = (min) => {
-  const h = Math.floor(min / 60);
-  return `${((h + 11) % 12) + 1}:${pad(min % 60)} ${h < 12 ? 'AM' : 'PM'}`;
-};
 
-function setTimeOptions(placeholder, slots = []) {
-  const previous = timeSelect.value;
-  timeSelect.replaceChildren(new Option(placeholder, ''));
-  for (const min of slots) timeSelect.add(new Option(timeLabel(min), hhmm(min)));
-  timeSelect.disabled = slots.length === 0;
-  if (slots.some((min) => hhmm(min) === previous)) timeSelect.value = previous;
+function onPick(choice) {
+  dateInput.value = choice ? choice.date : '';
+  timeInput.value = choice ? choice.time : '';
+  document.getElementById('picked-empty').hidden = !!choice;
+  document.getElementById('picked-time').hidden = !choice;
+  document.getElementById('picked-label').textContent = choice ? choice.label : '';
+  if (choice) errorBox.hidden = true;
 }
 
-function updateTimes() {
-  const date = dateInput.value;
-  const now = manilaNow();
-  dateHint.textContent = DEFAULT_HINT;
-  dateHint.classList.remove('warn');
+const calendar = createBookingCalendar(document.getElementById('calendar'), onPick);
 
-  const warn = (message, placeholder) => {
-    dateHint.textContent = message;
-    dateHint.classList.add('warn');
-    setTimeOptions(placeholder);
-  };
-
-  if (!date) return setTimeOptions('Choose a date first');
-  if (date < now.date) return warn('That date has passed. Please choose another day.', 'Choose another date');
-  if (date > addDays(now.date, MAX_DAYS_AHEAD)) return warn(`You can book up to ${MAX_DAYS_AHEAD} days ahead.`, 'Choose another date');
-  if (isSunday(date)) return warn('The clinic is closed on Sundays. Please choose Monday to Saturday.', 'Closed on Sundays');
-
-  const earliest = date === now.date ? Math.max(FIRST_SLOT, now.minutes + MIN_LEAD) : FIRST_SLOT;
-  const slots = [];
-  for (let min = FIRST_SLOT; min <= LAST_SLOT; min += STEP) if (min >= earliest) slots.push(min);
-
-  if (slots.length === 0) return warn('No times left on this day. Please choose another date.', 'No times left');
-  setTimeOptions('Choose a time', slots);
+/** Taken times (start/end only, no names) for today to 60 days ahead. */
+async function loadBusy() {
+  const today = manilaToday();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_busy_times`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_from: today, p_to: addDays(today, MAX_DAYS_AHEAD) }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    calendar.setBusy(await res.json());
+    calNote.hidden = true;
+  } catch (err) {
+    // Every time stays choosable; the database still refuses a taken one.
+    console.error('Could not load booked times', err);
+    calNote.textContent = "We couldn't load the clinic's booked times, so some times shown as free may be taken. If yours is, we'll tell you when you send.";
+    calNote.hidden = false;
+  }
 }
 
-function initDates() {
-  const today = manilaNow().date;
-  dateInput.min = today;
-  dateInput.max = addDays(today, MAX_DAYS_AHEAD);
-  dateInput.addEventListener('change', updateTimes);
-  dateInput.addEventListener('input', updateTimes);
-}
+document.getElementById('change-time').addEventListener('click', () => {
+  document.getElementById('calendar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 
 // ---------------------------------------------------------------------------
 // Services
@@ -143,6 +119,11 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   errorBox.hidden = true;
 
+  if (!dateInput.value || !timeInput.value) {
+    showError('Please choose a free time on the calendar first.');
+    document.getElementById('calendar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   if (!form.checkValidity()) {
     form.reportValidity();
     return;
@@ -179,6 +160,8 @@ form.addEventListener('submit', async (event) => {
       return;
     }
     showError(body.error || GENERIC_ERROR);
+    // Someone may have just taken that time: show the latest booked times.
+    if (/taken/i.test(body.error || '')) loadBusy();
   } catch {
     showError(NETWORK_ERROR);
   } finally {
@@ -194,5 +177,5 @@ form.addEventListener('submit', async (event) => {
 const turnstileBox = document.querySelector('.cf-turnstile');
 if (turnstileBox && window.currentTheme) turnstileBox.dataset.theme = window.currentTheme();
 
-initDates();
+loadBusy();
 loadServices();

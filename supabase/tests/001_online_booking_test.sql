@@ -30,8 +30,8 @@ create temp table results (n int, test text, expected text, result text);
 -- Valid requests
 insert into results values (1, 'Monday 10:00 is accepted', 'OK',
   pg_temp.try_booking('Juan Dela Cruz', '0917 123 4567', 'juan@test.invalid', pg_temp.slot(0, '10:00'), 'Consultation'));
-insert into results values (2, 'Saturday 4:00 PM (last slot) is accepted', 'OK',
-  pg_temp.try_booking('Ana Santos', '09170000002', 'ana@test.invalid', pg_temp.slot(5, '16:00'), 'Consultation'));
+insert into results values (2, 'Saturday 3:00 PM (last slot, since 004) is accepted', 'OK',
+  pg_temp.try_booking('Ana Santos', '09170000002', 'ana@test.invalid', pg_temp.slot(5, '15:00'), 'Consultation'));
 insert into results values (3, '+63 phone and mixed-case email are accepted', 'OK',
   pg_temp.try_booking('Maria Reyes', '+63 917 000 0001', 'Maria@Test.Invalid', pg_temp.slot(1, '09:00'), 'Consultation'));
 insert into results
@@ -41,10 +41,10 @@ insert into results
 -- Clinic rules
 insert into results values (10, 'Sunday is rejected', 'closed on Sundays',
   pg_temp.try_booking('Test Patient', '09170000010', 'p@test.invalid', pg_temp.slot(6, '10:00'), 'Consultation'));
-insert into results values (11, '8:30 AM is rejected', 'between 9:00 AM and 4:00 PM',
+insert into results values (11, '8:30 AM is rejected', 'between 9:00 AM and 3:00 PM',
   pg_temp.try_booking('Test Patient', '09170000011', 'p@test.invalid', pg_temp.slot(0, '08:30'), 'Consultation'));
-insert into results values (12, '4:30 PM is rejected', 'between 9:00 AM and 4:00 PM',
-  pg_temp.try_booking('Test Patient', '09170000012', 'p@test.invalid', pg_temp.slot(0, '16:30'), 'Consultation'));
+insert into results values (12, '3:30 PM is rejected', 'between 9:00 AM and 3:00 PM',
+  pg_temp.try_booking('Test Patient', '09170000012', 'p@test.invalid', pg_temp.slot(0, '15:30'), 'Consultation'));
 insert into results values (13, '10:15 is rejected', 'hour or half hour',
   pg_temp.try_booking('Test Patient', '09170000013', 'p@test.invalid', pg_temp.slot(0, '10:15'), 'Consultation'));
 insert into results values (14, 'A past date is rejected', 'at least 2 hours from now',
@@ -70,7 +70,7 @@ insert into results values (25, 'Notes over 1000 characters are rejected', 'unde
 
 -- Rate limit: 3 per phone per 24 hours
 insert into results values (30, 'Phone limit: request 1', 'OK',
-  pg_temp.try_booking('Rate Test', '09179999999', 'rate@test.invalid', pg_temp.slot(0, '10:00'), 'Consultation'));
+  pg_temp.try_booking('Rate Test', '09179999999', 'rate@test.invalid', pg_temp.slot(0, '13:00'), 'Consultation'));
 insert into results values (31, 'Phone limit: request 2', 'OK',
   pg_temp.try_booking('Rate Test', '09179999999', 'rate@test.invalid', pg_temp.slot(1, '10:00'), 'Consultation'));
 insert into results values (32, 'Phone limit: request 3', 'OK',
@@ -80,17 +80,17 @@ insert into results values (33, 'Phone limit: request 4 is rejected', 'several r
 
 -- Rate limit: 5 per IP per hour
 insert into results values (40, 'IP limit: request 1', 'OK',
-  pg_temp.try_booking('IP Test', '09180000001', 'ip@test.invalid', pg_temp.slot(0, '11:00'), 'Consultation', null, 'test-ip-hash'));
+  pg_temp.try_booking('IP Test', '09180000001', 'ip@test.invalid', pg_temp.slot(2, '11:00'), 'Consultation', null, 'test-ip-hash'));
 insert into results values (41, 'IP limit: request 2', 'OK',
-  pg_temp.try_booking('IP Test', '09180000002', 'ip@test.invalid', pg_temp.slot(0, '11:00'), 'Consultation', null, 'test-ip-hash'));
+  pg_temp.try_booking('IP Test', '09180000002', 'ip@test.invalid', pg_temp.slot(2, '12:00'), 'Consultation', null, 'test-ip-hash'));
 insert into results values (42, 'IP limit: request 3', 'OK',
-  pg_temp.try_booking('IP Test', '09180000003', 'ip@test.invalid', pg_temp.slot(0, '11:00'), 'Consultation', null, 'test-ip-hash'));
+  pg_temp.try_booking('IP Test', '09180000003', 'ip@test.invalid', pg_temp.slot(2, '13:00'), 'Consultation', null, 'test-ip-hash'));
 insert into results values (43, 'IP limit: request 4', 'OK',
-  pg_temp.try_booking('IP Test', '09180000004', 'ip@test.invalid', pg_temp.slot(0, '11:00'), 'Consultation', null, 'test-ip-hash'));
+  pg_temp.try_booking('IP Test', '09180000004', 'ip@test.invalid', pg_temp.slot(2, '14:00'), 'Consultation', null, 'test-ip-hash'));
 insert into results values (44, 'IP limit: request 5', 'OK',
-  pg_temp.try_booking('IP Test', '09180000005', 'ip@test.invalid', pg_temp.slot(0, '11:00'), 'Consultation', null, 'test-ip-hash'));
+  pg_temp.try_booking('IP Test', '09180000005', 'ip@test.invalid', pg_temp.slot(2, '15:00'), 'Consultation', null, 'test-ip-hash'));
 insert into results values (45, 'IP limit: request 6 is rejected', 'Too many requests',
-  pg_temp.try_booking('IP Test', '09180000006', 'ip@test.invalid', pg_temp.slot(0, '11:00'), 'Consultation', null, 'test-ip-hash'));
+  pg_temp.try_booking('IP Test', '09180000006', 'ip@test.invalid', pg_temp.slot(2, '09:00'), 'Consultation', null, 'test-ip-hash'));
 
 -- Access rules
 insert into results values (50, 'RLS is on for online_appointments', 'true',

@@ -403,6 +403,83 @@ input[type="checkbox"], input[type="radio"] {
   .q-row { flex-direction: column; align-items: flex-start; }
 }
 
+/* ---------- booking calendar (same look as WellDent's appointments calendar, .cal-* in app.css) ---------- */
+.btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 10px; }
+.step { display: flex; align-items: center; gap: 10px; margin: 28px 0 14px; font-size: 19px; }
+.step span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 14px; }
+.book-details { max-width: 600px; }
+.picked { margin: -4px 0 20px; padding: 14px 16px; border-radius: 12px; background: var(--panel-soft); border: 1px dashed var(--line); }
+.picked p { margin: 0; }
+#picked-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+#picked-time .muted { width: 100%; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+#picked-time strong { flex: 1; }
+.picked:has(#picked-time:not([hidden])) { border-style: solid; border-color: var(--teal); background: var(--mint); }
+
+.cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.cal-modes, .cal-nav { display: flex; gap: 8px; align-items: center; }
+.cal-nav .btn { width: 44px; padding: 11px 0; font-size: 18px; line-height: 1; }
+.cal-nav .btn:disabled { opacity: .4; cursor: not-allowed; }
+.cal-date { width: auto; padding: 10px 14px; }
+
+.cal { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.cal-title { margin: 0; padding: 12px 18px; font-weight: 600; border-bottom: 1px solid var(--line); }
+.cal-scroll { overflow-x: auto; }
+.cal-week .cal-grid { min-width: 760px; }
+.cal-head, .cal-body { display: grid; grid-template-columns: 64px repeat(7, minmax(0, 1fr)); }
+.cal-day .cal-head, .cal-day .cal-body { grid-template-columns: 64px minmax(0, 1fr); }
+.cal-head { border-bottom: 1px solid var(--line); background: var(--panel-soft); }
+.cal-dh { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; color: var(--ink); border: 0; border-left: 1px solid var(--line); background: none; font: inherit; }
+button.cal-dh { cursor: pointer; }
+.cal-dh span { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cal-dh b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; font-weight: 600; transition: background-color .15s; }
+button.cal-dh:hover b { background: var(--mint); }
+.cal-dh.is-past b { color: var(--muted); font-weight: 500; }
+.cal-dh.is-today span { color: var(--teal); }
+.cal-dh.is-today b { background: var(--teal); color: #fff; }
+
+.cal-times { position: relative; }
+.cal-times span { display: block; height: var(--hour-px); padding-right: 10px; text-align: right; font-size: 11px; color: var(--muted); transform: translateY(-7px); }
+.cal-times span:first-child { transform: translateY(4px); }
+.cal-col { position: relative; border-left: 1px solid var(--line); }
+.cal-col.is-today { background: color-mix(in srgb, var(--mint) 45%, transparent); }
+.cal-slot { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(var(--hour-px) / 2); padding: 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; position: relative; }
+.cal-slot:first-child { border-top: 0; }
+.cal-slot.is-half { border-top: 1px dotted color-mix(in srgb, var(--line) 70%, transparent); }
+.cal-slot.is-off, .cal-key i.is-off { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--line) 60%, transparent) 6px 7px); }
+.cal-slot span { opacity: 0; font-size: 12px; font-weight: 600; color: var(--teal); background: var(--panel); padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); position: relative; z-index: 1; transition: opacity .15s; white-space: nowrap; }
+button.cal-slot { cursor: pointer; }
+button.cal-slot:hover { background: var(--mint); }
+button.cal-slot:hover span, button.cal-slot:focus-visible span { opacity: 1; }
+/* Day view (the default on phones, where nothing hovers): show the free times. */
+.cal-day button.cal-slot span { opacity: .85; }
+button.cal-slot:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+
+.cal-ev { position: absolute; left: 3px; right: 3px; z-index: 2; display: flex; flex-direction: column; gap: 1px; overflow: hidden; padding: 5px 8px; border-radius: 8px; border-left: 4px solid; font-size: 12px; line-height: 1.3; color: var(--ink); box-shadow: 0 1px 2px rgba(16, 40, 44, .08); }
+.cal-ev b { font-size: 11px; font-weight: 700; }
+.cal-ev span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-ev-name { font-weight: 600; }
+.cal-ev-proc { color: var(--muted); }
+.cal-ev.is-short { flex-direction: row; align-items: center; gap: 6px; padding-top: 2px; padding-bottom: 2px; }
+.cal-ev.is-short .cal-ev-proc { display: none; }
+.cal-now { position: absolute; left: 0; right: 0; z-index: 4; border-top: 2px solid var(--red); pointer-events: none; }
+.cal-now::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+
+/* Booked (no names) and the patient's own choice. */
+.st-booked { background: var(--panel-soft); border-color: var(--muted); }
+.st-booked .cal-ev-name { color: var(--muted); }
+.st-selected { background: var(--teal); border-color: var(--teal-d); color: #fff; cursor: pointer; z-index: 3; box-shadow: 0 6px 16px color-mix(in srgb, var(--teal) 35%, transparent); }
+.st-selected .cal-ev-proc { color: rgba(255, 255, 255, .8); }
+.st-selected:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.cal-key { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 12px; }
+.cal-key span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border-left: 4px solid; }
+.cal-key i.is-off { border: 1px solid var(--line); }
+.cal-key .muted { margin-left: auto; }
+@media (max-width: 720px) {
+  .cal-key .muted { margin-left: 0; }
+}
+
 /* ---------- footer (same as WellDent) ---------- */
 .clinic-footer {
   border-top: 3px solid var(--brand-gold);

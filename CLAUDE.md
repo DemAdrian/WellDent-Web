@@ -50,6 +50,8 @@ Patient browser ──POST /api/book──▶ Netlify function ──rpc submit_
 | `public/` | The published site (Netlify serves only this folder) |
 | `public/index.html` | Landing page. Clinic address, phone and Facebook link still to add |
 | `public/book.html`, `public/js/book.js` | Booking form. The Turnstile **site key** is in `book.html` (`data-sitekey`) |
+| `public/js/booking-calendar.js` | Day/week time grid on the booking page, same look as WellDent's appointments calendar (`.cal-*` styles). Taken times from `get_busy_times()` show as "Booked" (no names); patients click a free half-hour |
+| `supabase/migrations/004_busy_times.sql` | `online_busy_times` (pushed by WellDent), `get_busy_times()` for the calendar, taken-time check in `submit_booking()` |
 | `public/js/config.js` | Supabase URL and publishable key (public, safe to commit) |
 | `netlify.toml` | Publish folder, functions folder, security headers (CSP) |
 
@@ -122,7 +124,8 @@ page's JS.
 | --- | --- |
 | Days open | Monday–Saturday (closed Sunday) |
 | Hours | 9:00 AM – 5:00 PM (`clinic.opens` / `clinic.closes` in the local `config/config.php`) |
-| Online start times | 9:00 AM – 4:00 PM, on the hour or half hour, so a default 60-minute visit ends by 5:00 |
+| Online start times | 9:00 AM – 3:00 PM, on the hour or half hour (WellDent's `clinic.last_start`: no new patients after 3 PM) |
+| Taken times | A time overlapping a local appointment, a pending request or a confirmed one (60 min each) can't be chosen or sent (since 004) |
 | Booking window | At least 2 hours from now, at most 60 days ahead |
 | Timezone | Asia/Manila. The form sends times with the `+08:00` offset |
 | Dentists / chairs | 1 / 1, so patients don't choose a dentist |
@@ -210,8 +213,9 @@ legacy JWT `service_role` key) and `Content-Type: application/json`.
 Services sync: upsert with `POST /rest/v1/online_services` and `Prefer: resolution=merge-duplicates`,
 and set `active = false` for procedures that should no longer be offered online.
 
-**Later (version 2):** the local system pushes booked times and closure days to Supabase, so the
-website only shows open slots and `submit_booking()` rejects taken ones.
+**Version 2 (004):** the local system pushes booked times to `online_busy_times`, the booking page
+shows them on its calendar, and `submit_booking()` rejects taken ones. Closure days (holidays) are
+not handled yet.
 
 ## Local system facts (WellDent)
 

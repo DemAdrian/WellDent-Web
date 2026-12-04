@@ -27,12 +27,26 @@
     </div>
   </header>
 
-  <main class="narrow">
+  <main>
     <section id="booking">
       <h1>Request an appointment</h1>
-      <p class="lead">Pick a preferred time. The clinic will confirm by email, or suggest another time if that one is taken.</p>
+      <p class="lead">Choose a free time on the calendar, then fill in your details. The clinic confirms by email.</p>
 
-      <form id="booking-form" class="card form-card" novalidate>
+      <h2 class="step"><span>1</span> Choose a time</h2>
+      <p id="cal-note" class="flash flash-info" hidden></p>
+      <!-- Drawn by js/booking-calendar.js -->
+      <div id="calendar" class="booking-calendar"></div>
+
+      <h2 class="step"><span>2</span> Your details</h2>
+      <form id="booking-form" class="card form-card book-details" novalidate>
+        <div class="picked">
+          <p id="picked-empty" class="muted">No time chosen yet. Click a free half-hour on the calendar above.</p>
+          <p id="picked-time" hidden><span class="muted">Your time</span><strong id="picked-label"></strong>
+            <button id="change-time" class="btn btn-sm" type="button">Change</button></p>
+        </div>
+        <input id="date" name="date" type="hidden">
+        <input id="time" name="time" type="hidden">
+
         <div class="field">
           <label for="full_name">Full name</label>
           <input id="full_name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="100">
@@ -56,20 +70,6 @@
           </select>
         </div>
 
-        <div class="row">
-          <div class="field">
-            <label for="date">Preferred date</label>
-            <input id="date" name="date" type="date" required>
-          </div>
-          <div class="field">
-            <label for="time">Preferred time</label>
-            <select id="time" name="time" required disabled>
-              <option value="">Choose a date first</option>
-            </select>
-          </div>
-        </div>
-        <p id="date-hint" class="hint" aria-live="polite">Monday to Saturday, 9:00 AM to 4:00 PM start times.</p>
-
         <div class="field">
           <label for="notes">Notes <span class="optional">(optional)</span></label>
           <textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="e.g. toothache on the lower left, first visit"></textarea>
@@ -87,14 +87,14 @@
       </form>
     </section>
 
-    <section id="success" hidden tabindex="-1">
+    <section id="success" class="narrow-block" hidden tabindex="-1">
       <span class="success-badge">Request sent</span>
       <h1>Thank you!</h1>
       <p class="lead">The clinic will check the schedule and email you at <strong id="success-email"></strong>.</p>
       <div class="card">
         <dl class="summary">
           <dt>Reference</dt><dd id="success-ref" class="ref"></dd>
-          <dt>Preferred time</dt><dd id="success-when"></dd>
+          <dt>Requested time</dt><dd id="success-when"></dd>
           <dt>Service</dt><dd id="success-service"></dd>
         </dl>
         <p class="muted">Keep the reference: you need it to check your request’s status, or if you contact the clinic about it.</p>
