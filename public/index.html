@@ -9,6 +9,9 @@
   <link rel="icon" href="/img/clinic-logo.jpg">
   <link rel="stylesheet" href="/css/style.css">
   <script src="/js/theme.js"></script>
+  <!-- book.js must run before api.js: it sets window.onTurnstileLoad, which api.js calls. -->
+  <script type="module" src="/js/book.js"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=onTurnstileLoad" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -31,7 +34,7 @@
         <h1>Gentle dental care for the whole family</h1>
         <p class="lead">Request an appointment online and we'll email you once it's confirmed. No need to message us first. Already sent a request? Check its status with your reference number.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="/book.html">Request an appointment</a>
+          <a class="btn btn-primary btn-lg" href="/?book" data-open-booking>Request an appointment</a>
           <a class="btn btn-lg" href="/status.html">Check appointment status</a>
         </div>
       </div>
@@ -51,7 +54,7 @@
         <span class="accent"></span>
         <h2>How booking works</h2>
         <ol class="steps">
-          <li>Choose a service and your preferred time.</li>
+          <li>Choose a free time, then fill in your details.</li>
           <li>The clinic checks the schedule.</li>
           <li>You get a confirmation by email.</li>
         </ol>
@@ -63,6 +66,119 @@
       </div>
     </section>
   </main>
+
+  <!-- Request an appointment: opened by [data-open-booking] links or by /?book (js/book.js). -->
+  <dialog id="booking-dialog" class="booking-dialog" aria-labelledby="booking-title">
+    <div class="bd-head">
+      <div>
+        <h2 id="booking-title">Request an appointment</h2>
+        <ol class="stepper">
+          <li data-step-dot="1"><span>1</span> Choose a time</li>
+          <li data-step-dot="2"><span>2</span> Your details</li>
+          <li data-step-dot="3"><span>3</span> Sent</li>
+        </ol>
+      </div>
+      <button class="bd-close" type="button" data-close-booking aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <form id="booking-form" class="bd-form" novalidate>
+      <!-- Step 1: choose a time -->
+      <section id="step-1" class="bd-step" tabindex="-1" aria-label="Step 1 of 3: choose a time">
+        <div class="bd-body">
+          <p class="muted">Choose a free half-hour on the calendar. The clinic confirms by email.</p>
+          <p id="cal-note" class="flash flash-info" hidden></p>
+          <p id="time-error" class="flash flash-error" role="alert" hidden></p>
+          <!-- Drawn by js/booking-calendar.js -->
+          <div id="calendar" class="booking-calendar"></div>
+        </div>
+        <div class="bd-foot">
+          <p class="bd-picked" aria-live="polite">
+            <span id="picked-empty" class="muted">No time chosen yet.</span>
+            <span id="picked-time" hidden><span class="muted">Your time</span> <strong id="picked-label"></strong></span>
+          </p>
+          <button id="next" class="btn btn-primary btn-lg" type="button" disabled>Next <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <!-- Step 2: your details -->
+      <section id="step-2" class="bd-step" tabindex="-1" aria-label="Step 2 of 3: your details" hidden>
+        <div class="bd-body">
+          <div class="book-details">
+            <div class="picked">
+              <p id="picked-time-2"><span class="muted">Your time</span><strong id="picked-label-2"></strong>
+                <button class="btn btn-sm" type="button" data-go-step="1">Change</button></p>
+            </div>
+            <input id="date" name="date" type="hidden">
+            <input id="time" name="time" type="hidden">
+
+            <div class="field">
+              <label for="full_name">Full name</label>
+              <input id="full_name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="100">
+            </div>
+
+            <div class="field">
+              <label for="phone">Mobile number</label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="0917 123 4567">
+            </div>
+
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+              <p class="hint">Your confirmation and reminders are sent here.</p>
+            </div>
+
+            <div class="field">
+              <label for="service">Service</label>
+              <select id="service" name="service" required disabled>
+                <option value="">Loading services…</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="notes">Notes <span class="optional">(optional)</span></label>
+              <textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="e.g. toothache on the lower left, first visit"></textarea>
+            </div>
+
+            <!-- Turnstile site key (public). book.js draws the box when step 2 first opens.
+                 For local testing without Cloudflare, the test key is 1x00000000000000000000AA. -->
+            <div id="turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGYJpE0T6k8Nh5df"></div>
+
+            <p id="form-error" class="flash flash-error" role="alert" hidden></p>
+          </div>
+        </div>
+        <div class="bd-foot">
+          <button class="btn btn-lg" type="button" data-go-step="1"><span aria-hidden="true">←</span> Back</button>
+          <p class="hint">This is a request, not a confirmed appointment yet.</p>
+          <button id="submit" class="btn btn-primary btn-lg" type="submit">Send request</button>
+        </div>
+      </section>
+    </form>
+
+    <!-- Step 3: sent -->
+    <section id="success" class="bd-step" tabindex="-1" aria-label="Step 3 of 3: request sent" hidden>
+      <div class="bd-body">
+        <div class="narrow-block">
+          <span class="success-badge">Request sent</span>
+          <h2 class="bd-thanks">Thank you!</h2>
+          <p class="lead">The clinic will check the schedule and email you at <strong id="success-email"></strong>.</p>
+          <div class="card">
+            <dl class="summary">
+              <dt>Reference</dt><dd id="success-ref" class="ref"></dd>
+              <dt>Requested time</dt><dd id="success-when"></dd>
+              <dt>Service</dt><dd id="success-service"></dd>
+            </dl>
+            <p class="muted">Keep the reference: you need it to check your request’s status, or if you contact the clinic about it.</p>
+          </div>
+        </div>
+      </div>
+      <div class="bd-foot">
+        <a id="status-link" class="btn btn-primary btn-lg" href="/status.html">Check status</a>
+        <button class="btn btn-lg" type="button" data-close-booking>Close</button>
+      </div>
+    </section>
+  </dialog>
 
   <footer class="clinic-footer">
     <div class="clinic-footer-inner">

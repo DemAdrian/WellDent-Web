@@ -1,9 +1,12 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { createBookingCalendar } from './booking-calendar.js';
 
-// Booking page: choose a free time on the calendar (js/booking-calendar.js), then fill in the
-// details. The clinic rules and the taken-time check live in submit_booking(); the calendar
-// mirrors them for convenience only.
+// "Request an appointment" pop-up on the landing page (index.html), in three steps:
+//   1. choose a free time on the calendar (js/booking-calendar.js)
+//   2. fill in the details, pass Turnstile and send
+//   3. see the reference number
+// The clinic rules and the taken-time check live in submit_booking(); the calendar and the
+// browser checks mirror them for convenience only.
 
 const TZ = 'Asia/Manila';
 const MAX_DAYS_AHEAD = 60;
@@ -11,16 +14,98 @@ const MAX_DAYS_AHEAD = 60;
 const GENERIC_ERROR = 'Something went wrong. Please try again, or message the clinic on Facebook.';
 const NETWORK_ERROR = "We couldn't reach the server. Check your internet connection and try again.";
 
-const form = document.getElementById('booking-form');
-const serviceSelect = document.getElementById('service');
-const dateInput = document.getElementById('date');
-const timeInput = document.getElementById('time');
-const errorBox = document.getElementById('form-error');
-const calNote = document.getElementById('cal-note');
-const submitButton = document.getElementById('submit');
+const $ = (id) => document.getElementById(id);
+const dialog = $('booking-dialog');
+const form = $('booking-form');
+const serviceSelect = $('service');
+const dateInput = $('date');
+const timeInput = $('time');
+const errorBox = $('form-error');
+const timeError = $('time-error');
+const calNote = $('cal-note');
+const nextButton = $('next');
+const submitButton = $('submit');
+const turnstileBox = $('turnstile');
+
+const steps = { 1: $('step-1'), 2: $('step-2'), 3: $('success') };
+let step = 1;
+let calendar = null;   // created on first open
+let pickedLabel = '';
 
 // ---------------------------------------------------------------------------
-// Calendar and taken times
+// Turnstile: drawn when step 2 first opens, so visitors who only read the landing page
+// don't run the check (and the token isn't minutes old by the time they send).
+// api.js is loaded with ?render=explicit&onload=onTurnstileLoad, after this module.
+// ---------------------------------------------------------------------------
+
+const turnstileLoaded = new Promise((resolve) => { window.onTurnstileLoad = resolve; });
+let turnstileId = null;
+
+async function renderTurnstile() {
+  if (turnstileId !== null) return;
+  turnstileId = 'pending';
+  await turnstileLoaded;
+  turnstileId = window.turnstile.render(turnstileBox, {
+    sitekey: turnstileBox.dataset.sitekey,
+    theme: window.currentTheme ? window.currentTheme() : 'auto',
+  });
+}
+const resetTurnstile = () => { if (turnstileId && turnstileId !== 'pending') window.turnstile.reset(turnstileId); };
+const turnstileToken = () => (turnstileId && turnstileId !== 'pending' ? window.turnstile.getResponse(turnstileId) : '');
+
+// ---------------------------------------------------------------------------
+// Steps
+// ---------------------------------------------------------------------------
+
+function goTo(n) {
+  step = n;
+  for (const [k, el] of Object.entries(steps)) el.hidden = Number(k) !== n;
+  for (const dot of dialog.querySelectorAll('[data-step-dot]')) {
+    const d = Number(dot.dataset.stepDot);
+    dot.classList.toggle('is-current', d === n);
+    dot.classList.toggle('is-done', d < n);
+    if (d === n) dot.setAttribute('aria-current', 'step'); else dot.removeAttribute('aria-current');
+  }
+  if (n === 2) {
+    $('picked-label-2').textContent = pickedLabel;
+    renderTurnstile();
+  }
+  steps[n].querySelector('.bd-body').scrollTop = 0;
+  steps[n].focus();
+}
+
+function onPick(choice) {
+  dateInput.value = choice ? choice.date : '';
+  timeInput.value = choice ? choice.time : '';
+  pickedLabel = choice ? choice.label : '';
+  $('picked-empty').hidden = !!choice;
+  $('picked-time').hidden = !choice;
+  $('picked-label').textContent = pickedLabel;
+  nextButton.disabled = !choice;
+  if (choice) timeError.hidden = true;
+  // The chosen time stopped being bookable (just taken, or now under 2 hours away)
+  // while the patient was on the details step: send them back to choose again.
+  if (!choice && step === 2) {
+    showTimeError('Your chosen time is no longer available. Please choose another.');
+    goTo(1);
+  }
+}
+
+function showTimeError(message) {
+  timeError.textContent = message;
+  timeError.hidden = false;
+}
+
+nextButton.addEventListener('click', () => {
+  if (!dateInput.value) return;
+  goTo(2);
+});
+for (const button of dialog.querySelectorAll('[data-go-step]')) {
+  button.addEventListener('click', () => goTo(Number(button.dataset.goStep)));
+}
+
+// ---------------------------------------------------------------------------
+// Opening and closing
 // ---------------------------------------------------------------------------
 
 const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -30,16 +115,50 @@ const addDays = (iso, n) => {
   return d.toISOString().slice(0, 10);
 };
 
-function onPick(choice) {
-  dateInput.value = choice ? choice.date : '';
-  timeInput.value = choice ? choice.time : '';
-  document.getElementById('picked-empty').hidden = !!choice;
-  document.getElementById('picked-time').hidden = !choice;
-  document.getElementById('picked-label').textContent = choice ? choice.label : '';
-  if (choice) errorBox.hidden = true;
+function open() {
+  if (!calendar) {
+    calendar = createBookingCalendar($('calendar'), onPick);
+    loadServices();
+  }
+  // Start a new request after a sent one.
+  if (step === 3) {
+    form.reset();
+    calendar.clear();
+    resetTurnstile();
+    goTo(1);
+  }
+  // Fresh booked times each time the pop-up opens.
+  loadBusy();
+  dialog.showModal();
+  steps[step].focus();
 }
 
-const calendar = createBookingCalendar(document.getElementById('calendar'), onPick);
+for (const link of document.querySelectorAll('[data-open-booking]')) {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    open();
+  });
+}
+for (const button of dialog.querySelectorAll('[data-close-booking]')) {
+  button.addEventListener('click', () => dialog.close());
+}
+// A click on the dimmed backdrop closes it too (the dialog has no padding, so only the
+// backdrop targets it). Both press and release must be there, so dragging out of a text
+// field doesn't close it. What was entered is kept for next time.
+let pressedOnBackdrop = false;
+dialog.addEventListener('pointerdown', (event) => { pressedOnBackdrop = event.target === dialog; });
+dialog.addEventListener('click', (event) => {
+  if (pressedOnBackdrop && event.target === dialog) dialog.close();
+});
+// Links from other pages (and the old /book.html, redirected in netlify.toml) use /?book.
+if (new URLSearchParams(location.search).has('book')) {
+  history.replaceState(null, '', location.pathname + location.hash);
+  open();
+}
+
+// ---------------------------------------------------------------------------
+// Data: taken times and services
+// ---------------------------------------------------------------------------
 
 /** Taken times (start/end only, no names) for today to 60 days ahead. */
 async function loadBusy() {
@@ -61,14 +180,6 @@ async function loadBusy() {
   }
 }
 
-document.getElementById('change-time').addEventListener('click', () => {
-  document.getElementById('calendar').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
-// ---------------------------------------------------------------------------
-// Services
-// ---------------------------------------------------------------------------
-
 async function loadServices() {
   try {
     const res = await fetch(
@@ -83,7 +194,7 @@ async function loadServices() {
   } catch (err) {
     console.error('Could not load services', err);
     serviceSelect.replaceChildren(new Option('Could not load services', ''));
-    showError("We couldn't load the list of services. Please refresh the page, or message the clinic on Facebook.");
+    showError("We couldn't load the list of services. Please close this and refresh the page, or message the clinic on Facebook.");
   }
 }
 
@@ -98,30 +209,26 @@ function showError(message) {
 
 function showSuccess(id, payload) {
   const when = new Date(payload.preferred_start);
-  document.getElementById('success-email').textContent = payload.email.trim().toLowerCase();
+  $('success-email').textContent = payload.email.trim().toLowerCase();
   // The reference is the first 8 characters of the request id (shown the same way in WellDent).
   const ref = id.slice(0, 8).toUpperCase();
-  document.getElementById('success-ref').textContent = ref;
-  document.getElementById('status-link').href = `/status.html?ref=${ref}`;
-  document.getElementById('success-when').textContent =
+  $('success-ref').textContent = ref;
+  $('status-link').href = `/status.html?ref=${ref}`;
+  $('success-when').textContent =
     new Intl.DateTimeFormat('en-PH', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(when)
     + ' at ' + new Intl.DateTimeFormat('en-PH', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(when);
-  document.getElementById('success-service').textContent = payload.service;
-
-  document.getElementById('booking').hidden = true;
-  const success = document.getElementById('success');
-  success.hidden = false;
-  success.focus();
-  window.scrollTo({ top: 0 });
+  $('success-service').textContent = payload.service;
+  goTo(3);
 }
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (step !== 2) return; // Enter pressed on step 1
   errorBox.hidden = true;
 
   if (!dateInput.value || !timeInput.value) {
-    showError('Please choose a free time on the calendar first.');
-    document.getElementById('calendar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showTimeError('Please choose a free time on the calendar first.');
+    goTo(1);
     return;
   }
   if (!form.checkValidity()) {
@@ -129,13 +236,13 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
-  const data = new FormData(form);
-  const token = data.get('cf-turnstile-response');
+  const token = turnstileToken();
   if (!token) {
     showError('Please wait for the verification box to finish, then send again.');
     return;
   }
 
+  const data = new FormData(form);
   const payload = {
     full_name: data.get('full_name'),
     phone: data.get('phone'),
@@ -159,23 +266,21 @@ form.addEventListener('submit', async (event) => {
       showSuccess(body.id, payload);
       return;
     }
-    showError(body.error || GENERIC_ERROR);
-    // Someone may have just taken that time: show the latest booked times.
-    if (/taken/i.test(body.error || '')) loadBusy();
+    const message = body.error || GENERIC_ERROR;
+    if (/taken/i.test(message)) {
+      // Someone just took that time: show the latest booked times and choose again.
+      showTimeError(message);
+      goTo(1);
+      loadBusy();
+    } else {
+      showError(message);
+    }
   } catch {
     showError(NETWORK_ERROR);
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = 'Send request';
     // Each Turnstile token works only once.
-    window.turnstile?.reset();
+    resetTurnstile();
   }
 });
-
-// Match the Turnstile box to the page theme (js/theme.js). This runs before Turnstile's
-// api.js (see the script order in book.html), so the box renders in the right theme.
-const turnstileBox = document.querySelector('.cf-turnstile');
-if (turnstileBox && window.currentTheme) turnstileBox.dataset.theme = window.currentTheme();
-
-loadBusy();
-loadServices();

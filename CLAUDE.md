@@ -49,7 +49,7 @@ Patient browser ──POST /api/book──▶ Netlify function ──rpc submit_
 | `public/status.html`, `public/js/status.js` | "Check appointment status" page (linked from the landing page and the booking confirmation) |
 | `public/` | The published site (Netlify serves only this folder) |
 | `public/index.html` | Landing page. Clinic address, phone and Facebook link still to add |
-| `public/book.html`, `public/js/book.js` | Booking form. The Turnstile **site key** is in `book.html` (`data-sitekey`) |
+| `public/index.html` (`#booking-dialog`), `public/js/book.js` | Booking pop-up on the landing page, in steps: 1 choose a time, 2 your details, 3 sent. Opened by `[data-open-booking]` links or `/?book` (old `/book.html` redirects there in `netlify.toml`). The Turnstile **site key** is on `#turnstile` in `index.html` (`data-sitekey`); `book.js` renders the box when step 2 opens |
 | `public/js/booking-calendar.js` | Day/week time grid on the booking page, same look as WellDent's appointments calendar (`.cal-*` styles). Taken times from `get_busy_times()` show as "Booked" (no names); patients click a free half-hour |
 | `supabase/migrations/004_busy_times.sql` | `online_busy_times` (pushed by WellDent), `get_busy_times()` for the calendar, taken-time check in `submit_booking()` |
 | `public/js/config.js` | Supabase URL and publishable key (public, safe to commit) |
@@ -61,7 +61,7 @@ An about page is still to come.
 (e.g. `3F2A9C1B`). The local "Online requests" screen should show and search it the same way.
 
 **Turnstile:** the real widget is set up for `welldent-web.netlify.app` and `localhost`. Its site key
-is in `book.html`; its secret key is only in Netlify's `TURNSTILE_SECRET_KEY`. The site key and secret
+is in `index.html`; its secret key is only in Netlify's `TURNSTILE_SECRET_KEY`. The site key and secret
 key must come from the same widget, or every booking fails verification. If the custom domain is
 added later, add it to the widget's hostnames too.
 
