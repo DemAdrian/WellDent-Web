@@ -123,8 +123,8 @@ page's JS.
 | Rule | Value |
 | --- | --- |
 | Days open | Monday–Saturday (closed Sunday) |
-| Hours | 9:00 AM – 5:00 PM (`clinic.opens` / `clinic.closes` in the local `config/config.php`) |
-| Online start times | 9:00 AM – 3:00 PM, on the hour or half hour (WellDent's `clinic.last_start`: no new patients after 3 PM) |
+| Hours | 9:00 AM – 4:00 PM (`clinic.opens` / `clinic.closes` in the local `config/config.php`) |
+| Online start times | 9:00 AM – 3:00 PM, on the hour or half hour, so a 1-hour visit ends by 4 PM (WellDent's `clinic.last_start`) |
 | Taken times | A time overlapping a local appointment, a pending request or a confirmed one (60 min each) can't be chosen or sent (since 004) |
 | Booking window | At least 2 hours from now, at most 60 days ahead |
 | Timezone | Asia/Manila. The form sends times with the `+08:00` offset |

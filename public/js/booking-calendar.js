@@ -2,14 +2,14 @@
 // (WellDent/appointments/index.php, .cal-* styles), showing taken time as "Booked" blocks
 // without names. Patients click a free half-hour to choose it.
 //
-// Rules mirror submit_booking() (supabase/migrations/004_availability.sql); the database is what
+// Rules mirror submit_booking() (supabase/migrations/004_busy_times.sql); the database is what
 // actually enforces them, including the taken-time check.
 
 const TZ = 'Asia/Manila';
 const GRID_START = 9 * 60;   // first row: 9 AM (clinic opens)
-const GRID_END = 17 * 60;    // last row ends at 5 PM (clinic closes)
+const GRID_END = 16 * 60;    // last row ends at 4 PM (clinic closes)
 const FIRST_START = 9 * 60;  // earliest start time
-const LAST_START = 15 * 60;  // latest start time: 3 PM (WellDent's clinic.last_start)
+const LAST_START = 15 * 60;  // latest start time: 3 PM, so a 1-hour visit ends by 4 PM (WellDent's clinic.last_start)
 const STEP = 30;             // start times on the hour or half hour
 const VISIT = 60;            // minutes held by a website request
 const MIN_LEAD = 121;        // minutes from now (the database requires 2 hours)

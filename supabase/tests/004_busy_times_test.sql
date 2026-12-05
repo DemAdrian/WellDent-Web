@@ -1,8 +1,9 @@
 -- Tests for 004_busy_times.sql. Paste the whole file into the Supabase SQL Editor and run it.
 -- The result is one table: every row should say PASS.
 --
--- Needs 001–004 applied. Run it when nothing real is booked on that Wednesday between 9 AM and 4 PM, and an active 'Consultation' row in online_services.
--- or the time checks can fail. Test rows use
+-- Needs 001–004 applied and an active 'Consultation' row in online_services. Run it when nothing
+-- real is booked on the Wednesday two weeks from now between 9 AM and 4 PM, or the time checks
+-- can fail. Test rows use
 -- @test.invalid emails and local_appointment_id values below 0, and are deleted at the end.
 
 -- Wednesday two weeks from now (Manila), at the given time.
